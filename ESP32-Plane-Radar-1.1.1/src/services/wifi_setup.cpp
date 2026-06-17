@@ -54,7 +54,6 @@ void initBootButton() {
 
 namespace {
 
-/** Separate from planeradar prefs (rangeInit) to avoid NVS handle conflicts. */
 constexpr char kWifiPrefsNamespace[] = "wifi";
 constexpr char kPrefsForcePortalKey[] = "portal";
 
@@ -68,8 +67,7 @@ void stopLanWebPortal();
 bool wifiLinkUp();
 
 constexpr int kCoordParamLen = 20;
-constexpr char kCoordInputAttrs[] =
-    " type=\"number\" step=\"0.000001\"";
+constexpr char kCoordInputAttrs[] = " type=\"number\" step=\"0.000001\"";
 
 WiFiManagerParameter s_param_lat("radar_lat", "Latitude (deg)", "0",
                                 kCoordParamLen, kCoordInputAttrs);
@@ -91,8 +89,8 @@ void refreshPortalParamDefaults() {
   snprintf(lon_buf, sizeof(lon_buf), "%.6f", services::location::lon());
   s_param_lat.setValue(lat_buf, kCoordParamLen);
   s_param_lon.setValue(lon_buf, kCoordParamLen);
-  snprintf(s_miles_checkbox_attrs, sizeof(s_miles_checkbox_attrs), "type=\"checkbox\"%s",
-           ui::radar::useMiles() ? " checked" : "");
+  snprintf(s_miles_checkbox_attrs, sizeof(s_miles_checkbox_attrs),
+           "type=\"checkbox\"%s", ui::radar::useMiles() ? " checked" : "");
   s_param_miles.setValue("T", 2);
   snprintf(s_runways_checkbox_attrs, sizeof(s_runways_checkbox_attrs),
            "type=\"checkbox\"%s", ui::radar::showRunways() ? " checked" : "");
@@ -102,7 +100,7 @@ void refreshPortalParamDefaults() {
 void onPortalParamsSaved() {
   if (!services::location::saveFromStrings(s_param_lat.getValue(),
                                            s_param_lon.getValue())) {
-    Serial.println("Invalid lat/lon in portal — keeping previous location");
+    Serial.println("Invalid lat/lon in portal -- keeping previous location");
   }
   ui::radar::saveMilesFromPortal(s_param_miles.getValue());
   ui::radar::saveRunwaysFromPortal(s_param_runways.getValue());
@@ -161,7 +159,6 @@ bool storedWifiCredentials() {
     WiFi.mode(WIFI_STA);
     delay(50);
   }
-
   wifi_config_t conf = {};
   if (esp_wifi_get_config(WIFI_IF_STA, &conf) != ESP_OK) {
     return false;
@@ -288,28 +285,22 @@ bool tryConnectWithUi(const String& ssid, const String& pass, bool show_ui) {
   if (wifiLinkUp()) {
     return true;
   }
-
   const char* ui_ssid = ssid.length() > 0 ? ssid.c_str() : "network";
   if (show_ui) {
     statusScreenConnectingBegin(ui_ssid);
   }
-
   for (uint8_t attempt = 1; attempt <= config::kWifiConnectAttempts; ++attempt) {
     if (attempt > 1) {
-      Serial.printf("WiFi connect retry %u/%u\n", attempt,
-                    config::kWifiConnectAttempts);
+      Serial.printf("WiFi connect retry %u/%u\n", attempt, config::kWifiConnectAttempts);
       WiFi.disconnect(true);
       WiFi.mode(WIFI_OFF);
       delay(400);
     }
-
     startStaConnect(ssid, pass);
-
     if (waitForLinkWithUi(ui_ssid, config::kWifiConnectAttemptMs)) {
       return true;
     }
   }
-
   return false;
 }
 
@@ -317,7 +308,6 @@ bool connectSavedNetwork(bool show_ui) {
   if (!storedWifiCredentials()) {
     return false;
   }
-
   ensureWifiManager();
   const String ssid = s_wm.getWiFiSSID();
   if (ssid.length() == 0) {
@@ -385,11 +375,10 @@ void bootButtonPollLongPress() {
     }
     const unsigned long down_ms = s_boot_down_ms;
     portEXIT_CRITICAL(&s_boot_mux);
-
     if (!s_long_press_handled &&
         millis() - down_ms >= config::kBootResetHoldMs) {
       s_long_press_handled = true;
-      Serial.println("BOOT held — resetting WiFi");
+      Serial.println("BOOT held -- resetting WiFi");
       wifiResetCredentialsAndReboot();
     }
   } else {
@@ -471,9 +460,9 @@ bool wifiSetupConnect() {
   }
 
   if (storedWifiCredentials()) {
-    Serial.println("Saved WiFi could not connect — opening setup portal");
+    Serial.println("Saved WiFi could not connect -- opening setup portal");
   } else {
-    Serial.println("No saved WiFi — opening setup portal");
+    Serial.println("No saved WiFi -- opening setup portal");
   }
 
   if (openConfigPortal() && wifiLinkUp()) {
@@ -483,4 +472,7 @@ bool wifiSetupConnect() {
     return true;
   }
 
-  Serial.println("WiFi connection f
+  Serial.println("WiFi connection failed");
+  statusScreenConnectFailed();
+  return false;
+}
